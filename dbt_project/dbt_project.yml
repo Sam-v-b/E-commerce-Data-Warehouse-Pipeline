@@ -1,0 +1,70 @@
+name: ecommerce_warehouse
+version: "1.0.0"
+config-version: 2
+
+# Profile must match the key in ~/.dbt/profiles.yml (or the profile mounted
+# inside the Airflow container via environment variable DBT_PROFILES_DIR).
+profile: ecommerce_warehouse
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Directory layout
+# ─────────────────────────────────────────────────────────────────────────────
+model-paths:      ["models"]
+analysis-paths:   ["analyses"]
+test-paths:       ["tests"]
+seed-paths:       ["seeds"]
+macro-paths:      ["macros"]
+snapshot-paths:   ["snapshots"]
+
+target-path:      "target"
+clean-targets:    ["target", "dbt_packages"]
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Global model defaults
+# ─────────────────────────────────────────────────────────────────────────────
+models:
+  ecommerce_warehouse:
+
+    # Staging layer — always views (no storage cost, always current)
+    staging:
+      +materialized: view
+      +schema: staging
+      +tags: ["staging"]
+
+    # Marts layer — tables for query performance
+    marts:
+      +materialized: table
+      +schema: marts
+      +tags: ["marts"]
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Sources (raw ingestion tables)
+# ─────────────────────────────────────────────────────────────────────────────
+# Sources are declared in models/staging/sources.yml (see below), not here.
+# This section is intentionally left empty — do not list sources in
+# dbt_project.yml; it is not the right place.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Variables — override at runtime:  dbt run --vars '{"days_back": 7}'
+# ─────────────────────────────────────────────────────────────────────────────
+vars:
+  # How many days back to consider "recent" for incremental logic
+  days_back: 3
+  # Environment tag exposed to models via {{ var('env') }}
+  env: dev
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Seeds
+# ─────────────────────────────────────────────────────────────────────────────
+seeds:
+  ecommerce_warehouse:
+    +schema: seeds
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Snapshots (SCD Type 2 for slowly changing dimensions, if needed later)
+# ─────────────────────────────────────────────────────────────────────────────
+snapshots:
+  ecommerce_warehouse:
+    +target_schema: snapshots
+    +strategy: timestamp
+    +updated_at: updated_at
